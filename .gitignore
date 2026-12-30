@@ -1,0 +1,6 @@
+*.rpm
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
+*.pkg.tar.xz
+pkg/
+src/
