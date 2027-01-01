@@ -1,8 +1,18 @@
 # wazuh-agent (Arch Linux)
 
-Wazuh agent 5.0.0 for Arch Linux, packaged by unpacking the official
-Wazuh RPM and adapting it for systemd (based on the AUR `wazuh-agent-5`
-package, see `AGENTS.md` for the supply-chain checks).
+Wazuh agent 5.0.0 for Arch Linux. The `main` branch packages it by
+unpacking the official Wazuh RPM and adapting it for systemd (based on
+the AUR `wazuh-agent-5` package, see `AGENTS.md` for the supply-chain
+checks).
+
+The `pacman-reader` branch builds from source instead: a local fork of
+`wazuh/wazuh` (branch `pacman-reader-v5.0.0`, based on tag `v5.0.0`)
+carrying the pacman package reader and OS-version fallback adopted
+from upstream PRs #42820 and #42819, committed in the fork. The
+PKGBUILD's `WAZUH_SRC_REPO` defaults to the local fork at
+`/projects/wazuh_vda_arch/wazuh`; point it at the published remote
+before publishing. Test the built package in Docker with
+`docker build -f Dockerfile.test .` (host builds, Docker tests).
 
 ## Build
 

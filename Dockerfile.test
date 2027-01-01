@@ -1,0 +1,65 @@
+# Test harness for the source-built wazuh-agent (pacman-reader branch).
+#
+# The package is built on the host with makepkg (see PKGBUILD); this
+# Dockerfile only *tests* the resulting artefacts, inside an Arch
+# container with real pacman:
+#
+#   makepkg -f --noconfirm          # on the host, in this directory
+#   docker build -f Dockerfile.test -t wazuh-agent-test .
+#
+# The test stage installs the previous 5.0.0-1 (RPM-unpack) package,
+# then upgrades in place to the source-built 5.0.0-2 with pacman, and
+# runs the packaged libsysinfo.so against the container's real
+# /var/lib/pacman/local database. No systemd is available in the
+# container, so the agent itself is not started; what is tested is the
+# pacman operations (install/upgrade, backup preservation, file list)
+# and the package reader.
+#
+# Inputs, all produced by the host makepkg run and kept in this
+# directory by makepkg's default (no --clean):
+#   wazuh-agent-5.0.0-1-x86_64.pkg.tar.zst   previous release (gitignored)
+#   wazuh-agent-5.0.0-2-x86_64.pkg.tar.zst   this build
+#   src/wazuh/src/build/bin/sysinfo_test_tool  reader test tool (not shipped
+#                                            in the package; run against the
+#                                            *installed* /var/ossec/lib)
+
+FROM archlinux:base-devel
+
+RUN pacman -Syu --noconfirm \
+ && pacman -S --noconfirm --needed python curl sudo inetutils lsb-release
+
+COPY wazuh-agent-5.0.0-1-x86_64.pkg.tar.zst /pkgs/
+COPY wazuh-agent-5.0.0-2-x86_64.pkg.tar.zst /pkgs/
+COPY src/wazuh/src/build/bin/sysinfo_test_tool /usr/local/bin/
+
+RUN set -eux; \
+    # Fresh install of the previous release, then mark the config so the
+    # upgrade's backup/restore behaviour is observable.
+    pacman -U --noconfirm /pkgs/wazuh-agent-5.0.0-1-x86_64.pkg.tar.zst; \
+    echo '# docker-test-marker' >> /var/ossec/etc/ossec.conf; \
+    pacman -Qi wazuh-agent | grep -E '^Version +: 5\.0\.0-1$'; \
+    # Upgrade in place with pacman.
+    pacman -U --noconfirm /pkgs/wazuh-agent-5.0.0-2-x86_64.pkg.tar.zst; \
+    pacman -Qi wazuh-agent | grep -E '^Version +: 5\.0\.0-2$'; \
+    grep -q 'docker-test-marker' /var/ossec/etc/ossec.conf; \
+    # Packaged file list.
+    test -f /var/ossec/lib/libsysinfo.so; \
+    test -f /var/ossec/bin/wazuh-agentd; \
+    test -f /var/ossec/bin/wazuh-control; \
+    test -f /usr/lib/systemd/system/wazuh-agent.service; \
+    pacman -Ql wazuh-agent | grep -q 'var/ossec/lib/libsysinfo.so'; \
+    # The packaged reader against this container's real pacman DB:
+    # pacman-typed documents must exist and match `pacman -Q` count.
+    LD_LIBRARY_PATH=/var/ossec/lib sysinfo_test_tool --packages > /tmp/packages.json; \
+    found="$(grep -c '"type": "pacman"' /tmp/packages.json)"; \
+    total="$(pacman -Q | wc -l)"; \
+    echo "pacman documents: $found, pacman -Q: $total"; \
+    test "$found" = "$total"; \
+    grep -q '"vendor": "Arch Linux"' /tmp/packages.json; \
+    # OS document: os_name and a (possibly empty) os_version must be
+    # present. The no-VERSION fallback from #42819 is covered by the
+    # sysInfoParsers unit test; current archlinux images ship a
+    # VERSION_ID, so this container exercises the normal path.
+    LD_LIBRARY_PATH=/var/ossec/lib sysinfo_test_tool --os | tee /tmp/os.json; \
+    grep -q '"os_name": "Arch Linux"' /tmp/os.json; \
+    grep -q '"os_version":' /tmp/os.json
