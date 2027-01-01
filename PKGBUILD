@@ -33,6 +33,12 @@ depends=(
 optdepends=(
   'lsb-release'
 )
+# Source build only: the archlinux:base-devel CI container does not
+# ship cmake, and make deps drives Python scripts.
+makedepends=(
+  'cmake'
+  'python'
+)
 conflicts=('wazuh-manager')
 
 backup=(
