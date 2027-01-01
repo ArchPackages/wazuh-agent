@@ -1,12 +1,11 @@
 # Maintainer: Miroslav Pavleski <miroslav@pavleski.net>
-# Source-built from a local fork of wazuh/wazuh (branch
+# Source-built from a fork of wazuh/wazuh (branch
 # pacman-reader-v5.0.0, based on tag v5.0.0) carrying the pacman reader
 # and OS-version fallback adopted from upstream PRs #42820 and #42819,
 # committed in the fork -- not applied as patch files, which makepkg's
-# re-extraction of the git source would silently undo. The fork lives
-# at /projects/wazuh_vda_arch/wazuh for local testing; before publishing
-# to GitHub, push the branch there and point _wazuh_repo at the
-# published remote. Supersedes the RPM-unpack build on main
+# re-extraction of the git source would silently undo. The fork is
+# published at https://github.com/MPavleski/wazuh (see _wazuh_repo;
+# WAZUH_SRC_REPO overrides it, e.g. to a local checkout). Supersedes the RPM-unpack build on main
 # (wazuh-agent 5.0.0-1); pkgname, backup files, ossec.conf and
 # wazuh-agent.install are unchanged so the upgrade is in-place and
 # preserves enrollment identity. Arch uses systemd, not the SysV init
@@ -46,7 +45,7 @@ backup=(
 # (d474bba8f86) and carry the #42819/#42820 adoption commit (asserted in
 # prepare()). There is no upstream RPM checksum to verify any more --
 # the fork branch commit is the provenance (see AGENTS.md).
-_wazuh_repo="${WAZUH_SRC_REPO:-file:///projects/wazuh_vda_arch/wazuh}"
+_wazuh_repo="${WAZUH_SRC_REPO:-https://github.com/MPavleski/wazuh.git}"
 source=(
   "ossec.conf"
   "wazuh::git+$_wazuh_repo#branch=pacman-reader-v5.0.0"
