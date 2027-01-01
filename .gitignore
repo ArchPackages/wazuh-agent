@@ -4,3 +4,5 @@
 *.pkg.tar.xz
 pkg/
 src/
+# makepkg's cache for the git source (the wazuh fork checkout)
+wazuh/
